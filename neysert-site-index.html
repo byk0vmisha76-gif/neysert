@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Нейсерт — личный ИИ-помощник</title>
+<meta name="description" content="Нейсерт — десктопный ИИ-помощник для Windows. Отвечает на вопросы, сам ищет информацию и рисует изображения. Бесплатно, без регистрации." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b0d12;
+    --bg-2: #0e1016;
+    --panel: #12151c;
+    --panel-2: #171b24;
+    --border: #232836;
+    --text: #e7e9ee;
+    --text-dim: #8a90a2;
+    --teal: #5eead4;
+    --violet: #8b7cf6;
+    --mono: 'IBM Plex Mono', monospace;
+    --display: 'Space Grotesk', sans-serif;
+    --body: 'Inter', -apple-system, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--body);
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  a { color: inherit; }
+
+  :focus-visible {
+    outline: 2px solid var(--teal);
+    outline-offset: 3px;
+  }
+
+  .noise {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.03;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    z-index: 1;
+  }
+
+  .hero {
+    position: relative;
+    min-height: 92vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 40px 24px;
+    overflow: hidden;
+  }
+
+  .hero-glow {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 900px;
+    height: 900px;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(circle, rgba(94,234,212,0.09) 0%, rgba(139,124,246,0.06) 40%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .core {
+    position: relative;
+    width: 108px;
+    height: 108px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, var(--teal), var(--violet) 75%);
+    margin-bottom: 36px;
+    animation: breathe 4.5s ease-in-out infinite;
+  }
+
+  .core::before {
+    content: '';
+    position: absolute;
+    inset: -22px;
+    border-radius: 50%;
+    border: 1px solid rgba(94, 234, 212, 0.25);
+    animation: ring 4.5s ease-in-out infinite;
+  }
+
+  @keyframes breathe {
+    0%, 100% { box-shadow: 0 0 40px 4px rgba(94,234,212,0.25); transform: scale(1); }
+    50% { box-shadow: 0 0 70px 14px rgba(139,124,246,0.3); transform: scale(1.05); }
+  }
+
+  @keyframes ring {
+    0%, 100% { opacity: 0.3; transform: scale(1); }
+    50% { opacity: 0.7; transform: scale(1.12); }
+  }
+
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 18px;
+  }
+
+  .eyebrow span { color: var(--teal); }
+
+  h1 {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: clamp(44px, 9vw, 84px);
+    letter-spacing: -1.5px;
+    line-height: 1;
+    background: linear-gradient(135deg, #f4fdfa 20%, var(--teal) 60%, var(--violet) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .tagline {
+    margin-top: 20px;
+    font-size: clamp(16px, 2.4vw, 19px);
+    color: var(--text-dim);
+    max-width: 480px;
+  }
+
+  .cta-row {
+    margin-top: 40px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .btn-download {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--text);
+    color: #06110e;
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 17px;
+    padding: 16px 30px;
+    border-radius: 12px;
+    text-decoration: none;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.06);
+  }
+
+  .btn-download:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 30px -8px rgba(94,234,212,0.35);
+  }
+
+  .btn-download svg { flex-shrink: 0; }
+
+  .meta-row {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-dim);
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .meta-row .dot { color: var(--border); }
+
+  section {
+    position: relative;
+    z-index: 2;
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 90px 24px;
+  }
+
+  .section-label {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--teal);
+    margin-bottom: 14px;
+  }
+
+  .section-title {
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: clamp(26px, 4vw, 36px);
+    letter-spacing: -0.5px;
+    margin-bottom: 44px;
+    max-width: 560px;
+  }
+
+  .capabilities {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  .cap-card {
+    background: var(--panel);
+    padding: 32px 26px;
+  }
+
+  .cap-glyph {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    margin-bottom: 20px;
+    color: var(--teal);
+  }
+
+  .cap-card h3 {
+    font-family: var(--display);
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 10px;
+  }
+
+  .cap-card p {
+    font-size: 14px;
+    color: var(--text-dim);
+  }
+
+  .trust-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 40px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+  }
+
+  .trust-panel h3 {
+    font-family: var(--display);
+    font-size: 20px;
+    margin-bottom: 14px;
+  }
+
+  .trust-panel p {
+    font-size: 14px;
+    color: var(--text-dim);
+  }
+
+  .rule-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .rule-list li {
+    font-size: 14px;
+    color: var(--text);
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+
+  .rule-list .mark {
+    font-family: var(--mono);
+    color: var(--violet);
+    flex-shrink: 0;
+  }
+
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 50px 24px 60px;
+  }
+
+  .footer-inner {
+    max-width: 920px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 20px;
+  }
+
+  .footer-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 15px;
+  }
+
+  .footer-core {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, var(--teal), var(--violet) 75%);
+  }
+
+  .footer-note {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-dim);
+    max-width: 420px;
+    text-align: right;
+  }
+
+  @media (max-width: 720px) {
+    .capabilities { grid-template-columns: 1fr; }
+    .trust-panel { grid-template-columns: 1fr; padding: 28px; }
+    .footer-inner { flex-direction: column; align-items: flex-start; }
+    .footer-note { text-align: left; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .core, .core::before { animation: none; }
+  }
+</style>
+</head>
+<body>
+<div class="noise"></div>
+
+<section class="hero">
+  <div class="hero-glow"></div>
+  <div class="core" aria-hidden="true"></div>
+  <div class="eyebrow">личный ии-помощник <span>·</span> для windows</div>
+  <h1>Нейсерт</h1>
+  <p class="tagline">Отвечает на вопросы, сам ищет нужное в интернете и рисует изображения. Один файл, без регистрации и без ключей.</p>
+
+  <div class="cta-row">
+    <a class="btn-download" href="PASTE_RELEASE_ZIP_LINK_HERE" id="downloadLink">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v13m0 0l-5-5m5 5l5-5M4 21h16"/></svg>
+      Скачать для Windows
+    </a>
+    <div class="meta-row">
+      <span>Windows 10/11 · 64-бит</span>
+      <span class="dot">·</span>
+      <span>~110 МБ</span>
+      <span class="dot">·</span>
+      <span>бесплатно</span>
+    </div>
+  </div>
+</section>
+
+<section id="what">
+  <div class="section-label">возможности</div>
+  <h2 class="section-title">Три вещи, которые Нейсерт делает хорошо</h2>
+
+  <div class="capabilities">
+    <div class="cap-card">
+      <div class="cap-glyph">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      </div>
+      <h3>Диалог</h3>
+      <p>Отвечает на вопросы, помнит контекст разговора и объясняет по делу, без лишней воды.</p>
+    </div>
+    <div class="cap-card">
+      <div class="cap-glyph">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+      </div>
+      <h3>Самостоятельный поиск</h3>
+      <p>Если для ответа нужны свежие факты — сам решает, что поискать в интернете, и объясняет находки своими словами.</p>
+    </div>
+    <div class="cap-card">
+      <div class="cap-glyph">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+      </div>
+      <h3>Рисование</h3>
+      <p>Опиши, что хочешь увидеть — Нейсерт сгенерирует изображение прямо в разговоре.</p>
+    </div>
+  </div>
+</section>
+
+<section id="trust">
+  <div class="section-label">как это устроено</div>
+  <h2 class="section-title">Прозрачно о том, что можно и что нельзя</h2>
+
+  <div class="trust-panel">
+    <div>
+      <h3>Одно правило, которое Нейсерт не нарушает</h3>
+      <p>Нейсерт никогда не переходит по ссылкам, которые ему прислали в сообщении. Он может искать и открывать страницы сам, по собственной инициативе — но не по чужой команде «перейди сюда».</p>
+    </div>
+    <ul class="rule-list">
+      <li><span class="mark">→</span> Не открывает присланные пользователем ссылки</li>
+      <li><span class="mark">→</span> Сам решает, когда нужен поиск</li>
+      <li><span class="mark">→</span> Не просит и не хранит никаких платёжных данных</li>
+      <li><span class="mark">→</span> Не требует регистрации или API-ключей</li>
+    </ul>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <div class="footer-core" aria-hidden="true"></div>
+      Нейсерт
+    </div>
+    <div class="footer-note">
+      Независимый некоммерческий проект. Работает на общем сервере,<br>
+      поэтому во время пиковой нагрузки ответы могут идти чуть дольше обычного.
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
