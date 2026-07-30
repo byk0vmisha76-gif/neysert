@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+<title>Нейсерт</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b0d12;
+    --panel: #12151c;
+    --panel-2: #171b24;
+    --border: #232836;
+    --text: #e7e9ee;
+    --text-dim: #8a90a2;
+    --teal: #5eead4;
+    --violet: #8b7cf6;
+    --display: 'Space Grotesk', sans-serif;
+    --body: 'Inter', -apple-system, sans-serif;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font-family: var(--body); overflow: hidden; overscroll-behavior: none;
+  }
+
+  .app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+
+  /* ---------- Header ---------- */
+  .header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: calc(14px + var(--safe-top)) 16px 14px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+    flex-shrink: 0;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .core {
+    width: 30px; height: 30px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, var(--teal), var(--violet) 75%);
+    animation: pulse-idle 3s ease-in-out infinite;
+    flex-shrink: 0;
+  }
+  .core.thinking { animation: pulse-think 0.9s ease-in-out infinite; }
+  @keyframes pulse-idle {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(94,234,212,0.35); }
+    50% { box-shadow: 0 0 0 7px rgba(94,234,212,0); }
+  }
+  @keyframes pulse-think {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(139,124,246,0.5); transform: scale(1); }
+    50% { box-shadow: 0 0 0 9px rgba(139,124,246,0); transform: scale(1.08); }
+  }
+  .brand-name { font-family: var(--display); font-weight: 700; font-size: 17px; }
+  .brand-sub { font-size: 10px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; }
+  .icon-btn {
+    width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--panel-2); color: var(--text-dim); display: flex;
+    align-items: center; justify-content: center; flex-shrink: 0;
+  }
+
+  /* ---------- Chat ---------- */
+  .chat { flex: 1; overflow-y: auto; padding: 18px 14px; display: flex; flex-direction: column; gap: 14px; -webkit-overflow-scrolling: touch; }
+  .msg { display: flex; flex-direction: column; gap: 4px; max-width: 88%; }
+  .msg.user { align-self: flex-end; align-items: flex-end; }
+  .msg.assistant { align-self: flex-start; }
+  .msg.system { align-self: center; max-width: 95%; }
+  .who { font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-dim); }
+  .msg.user .who { color: var(--violet); }
+  .msg.assistant .who { color: var(--teal); }
+  .bubble { white-space: pre-wrap; line-height: 1.5; padding: 11px 14px; border-radius: 14px; font-size: 15px; }
+  .msg.user .bubble { background: var(--panel-2); border: 1px solid var(--border); }
+  .msg.assistant .bubble { background: linear-gradient(180deg, #12161f, #0f131a); border: 1px solid var(--border); }
+  .msg.system .bubble { color: var(--text-dim); font-style: italic; border: 1px dashed var(--border); background: transparent; text-align: center; }
+  .msg img.generated { max-width: 100%; border-radius: 10px; border: 1px solid var(--border); margin-top: 4px; }
+
+  .empty-hint { margin: auto; text-align: center; color: var(--text-dim); padding: 0 30px; }
+  .empty-hint .core-big {
+    width: 52px; height: 52px; border-radius: 50%; margin: 0 auto 14px;
+    background: radial-gradient(circle at 35% 30%, var(--teal), var(--violet) 75%);
+  }
+
+  /* ---------- Composer ---------- */
+  .composer {
+    display: flex; gap: 8px; align-items: flex-end;
+    padding: 10px 12px calc(10px + var(--safe-bottom));
+    border-top: 1px solid var(--border); background: var(--bg); flex-shrink: 0;
+  }
+  #input {
+    flex: 1; resize: none; background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 14px; color: var(--text); padding: 11px 14px; font-size: 15px;
+    font-family: inherit; max-height: 120px; line-height: 1.4;
+  }
+  #input:focus { outline: none; border-color: var(--teal); }
+  #sendBtn {
+    background: var(--teal); border: none; border-radius: 14px; width: 44px; height: 44px;
+    color: #06110e; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  #sendBtn:disabled { opacity: 0.5; }
+
+  /* ---------- Settings sheet ---------- */
+  .sheet-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: none;
+    align-items: flex-end; z-index: 10;
+  }
+  .sheet-backdrop.open { display: flex; }
+  .sheet {
+    background: var(--panel); border-top: 1px solid var(--border);
+    border-radius: 20px 20px 0 0; padding: 20px 20px calc(24px + var(--safe-bottom));
+    width: 100%; max-height: 80vh; overflow-y: auto;
+  }
+  .sheet-title { font-family: var(--display); font-weight: 700; font-size: 18px; margin-bottom: 16px; }
+  .field-label { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; margin: 14px 0 6px; }
+  .field { width: 100%; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; color: var(--text); padding: 12px; font-size: 15px; }
+  .field:focus { outline: none; border-color: var(--teal); }
+  .field-hint { font-size: 12px; color: var(--text-dim); margin-top: 6px; line-height: 1.5; }
+  .sheet-actions { display: flex; gap: 10px; margin-top: 22px; }
+  .btn-primary, .btn-ghost {
+    flex: 1; padding: 13px; border-radius: 12px; font-size: 15px; font-weight: 600;
+    border: none; text-align: center;
+  }
+  .btn-primary { background: var(--teal); color: #06110e; }
+  .btn-ghost { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
+
+  ::-webkit-scrollbar { width: 0; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="brand">
+      <div class="core" id="core"></div>
+      <div>
+        <div class="brand-name">Нейсерт</div>
+        <div class="brand-sub" id="statusText">на связи</div>
+      </div>
+    </div>
+    <button class="icon-btn" id="btnSettings" aria-label="Настройки">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+  </div>
+
+  <div class="chat" id="chat"></div>
+
+  <form class="composer" id="composer">
+    <textarea id="input" placeholder="Напишите Нейсерту…" rows="1"></textarea>
+    <button type="submit" id="sendBtn" aria-label="Отправить">
+      <svg viewBox="0 0 24 24" width="18" height="18"><path d="M3 12L21 3L14 21L11 13L3 12Z" fill="currentColor"/></svg>
+    </button>
+  </form>
+</div>
+
+<div class="sheet-backdrop" id="settingsBackdrop">
+  <div class="sheet">
+    <div class="sheet-title">Настройки</div>
+
+    <label class="field-label">Адрес сервера</label>
+    <input type="text" id="serverUrl" class="field" placeholder="https://neysert-api.xxx.workers.dev" />
+    <p class="field-hint">Обычно менять не нужно — уже настроено.</p>
+
+    <label class="field-label">Код синхронизации</label>
+    <input type="text" id="syncCode" class="field" placeholder="тот же код, что и на компьютере" />
+    <p class="field-hint">Введи тот же код, что вводил на компьютере — переписка подтянется сюда.</p>
+    <p class="field-hint" id="syncStatus"></p>
+
+    <div class="sheet-actions">
+      <button class="btn-ghost" id="btnCancelSettings" type="button">Отмена</button>
+      <button class="btn-primary" id="btnSaveSettings" type="button">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DEFAULT_SERVER_URL = 'https://neysert.byk0vmisha76.workers.dev';
+
+const chatEl = document.getElementById('chat');
+const inputEl = document.getElementById('input');
+const composerEl = document.getElementById('composer');
+const sendBtn = document.getElementById('sendBtn');
+const core = document.getElementById('core');
+const statusText = document.getElementById('statusText');
+
+const settingsBackdrop = document.getElementById('settingsBackdrop');
+const serverUrlEl = document.getElementById('serverUrl');
+const syncCodeEl = document.getElementById('syncCode');
+const syncStatusEl = document.getElementById('syncStatus');
+
+// ---------- Локальное хранилище (в самом телефоне) ----------
+function getConfig() {
+  try {
+    const raw = localStorage.getItem('neysert-config');
+    const cfg = raw ? JSON.parse(raw) : {};
+    if (!cfg.serverUrl) cfg.serverUrl = DEFAULT_SERVER_URL;
+    if (!cfg.syncCode) cfg.syncCode = '';
+    return cfg;
+  } catch (e) {
+    return { serverUrl: DEFAULT_SERVER_URL, syncCode: '' };
+  }
+}
+function saveConfig(cfg) { localStorage.setItem('neysert-config', JSON.stringify(cfg)); }
+
+function getHistory() {
+  try { return JSON.parse(localStorage.getItem('neysert-history') || '[]'); }
+  catch (e) { return []; }
+}
+function saveHistory(history) { localStorage.setItem('neysert-history', JSON.stringify(history)); }
+
+// ---------- Обращения к серверу ----------
+async function callServer(messages, cfg) {
+  const resp = await fetch(cfg.serverUrl.replace(/\/$/, '') + '/api/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ messages })
+  });
+  return await resp.json();
+}
+
+async function syncPush(history, cfg) {
+  if (!cfg.syncCode) return;
+  try {
+    await fetch(cfg.serverUrl.replace(/\/$/, '') + '/api/sync/save', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: cfg.syncCode, messages: history })
+    });
+  } catch (e) { console.error('sync push failed', e); }
+}
+
+async function syncPull(cfg) {
+  if (!cfg.syncCode) return { ok: false, error: 'Код синхронизации не задан.' };
+  try {
+    const resp = await fetch(cfg.serverUrl.replace(/\/$/, '') + '/api/sync/load', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: cfg.syncCode })
+    });
+    const data = await resp.json();
+    if (!data.ok) return { ok: false, error: data.error || 'Сервер вернул ошибку.' };
+
+    if (data.messages.length === 0) {
+      const local = getHistory();
+      if (local.length > 0) {
+        await syncPush(local, cfg);
+        return { ok: true, messages: local };
+      }
+    } else {
+      saveHistory(data.messages);
+    }
+    return { ok: true, messages: data.messages };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+}
+
+// ---------- Интерфейс ----------
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function addMessage(role, text, imageUrl) {
+  const wrap = document.createElement('div');
+  wrap.className = `msg ${role}`;
+  const who = document.createElement('div');
+  who.className = 'who';
+  who.textContent = role === 'user' ? 'Вы' : role === 'assistant' ? 'Нейсерт' : 'Система';
+  wrap.appendChild(who);
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.innerHTML = escapeHtml(text || '');
+  wrap.appendChild(bubble);
+  if (imageUrl) {
+    const img = document.createElement('img');
+    img.className = 'generated';
+    img.src = imageUrl;
+    wrap.appendChild(img);
+  }
+  chatEl.appendChild(wrap);
+  chatEl.scrollTop = chatEl.scrollHeight;
+}
+
+function setThinking(on) {
+  core.classList.toggle('thinking', on);
+  statusText.textContent = on ? 'думает…' : 'на связи';
+  sendBtn.disabled = on;
+}
+
+function renderHistory() {
+  const history = getHistory();
+  chatEl.innerHTML = '';
+  if (history.length === 0) {
+    const hint = document.createElement('div');
+    hint.className = 'empty-hint';
+    hint.innerHTML = `<div class="core-big"></div><div>Привет, я Нейсерт.<br/>Спрашивай о чём угодно или попроси нарисовать картинку.</div>`;
+    chatEl.appendChild(hint);
+    return;
+  }
+  for (const m of history) addMessage(m.role, m.content);
+}
+
+composerEl.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const text = inputEl.value.trim();
+  if (!text) return;
+  inputEl.value = '';
+  inputEl.style.height = 'auto';
+
+  if (chatEl.querySelector('.empty-hint')) chatEl.innerHTML = '';
+  addMessage('user', text);
+  setThinking(true);
+
+  const cfg = getConfig();
+  let history = getHistory();
+  history.push({ role: 'user', content: text });
+
+  try {
+    const result = await callServer(history, cfg);
+    setThinking(false);
+    if (!result.ok) {
+      addMessage('system', `Ошибка: ${result.error}`);
+      return;
+    }
+    history.push({ role: 'assistant', content: result.text });
+    saveHistory(history);
+    syncPush(history, cfg);
+    addMessage('assistant', result.text, result.imageUrl);
+  } catch (err) {
+    setThinking(false);
+    addMessage('system', `Ошибка: ${err.message}`);
+  }
+});
+
+inputEl.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    composerEl.requestSubmit();
+  }
+});
+inputEl.addEventListener('input', () => {
+  inputEl.style.height = 'auto';
+  inputEl.style.height = Math.min(inputEl.scrollHeight, 120) + 'px';
+});
+
+document.getElementById('btnSettings').addEventListener('click', () => {
+  const cfg = getConfig();
+  serverUrlEl.value = cfg.serverUrl || '';
+  syncCodeEl.value = cfg.syncCode || '';
+  syncStatusEl.textContent = '';
+  settingsBackdrop.classList.add('open');
+});
+
+document.getElementById('btnCancelSettings').addEventListener('click', () => {
+  settingsBackdrop.classList.remove('open');
+});
+
+document.getElementById('btnSaveSettings').addEventListener('click', async () => {
+  const syncCode = syncCodeEl.value.trim();
+  saveConfig({ serverUrl: serverUrlEl.value.trim() || DEFAULT_SERVER_URL, syncCode });
+
+  if (syncCode) {
+    syncStatusEl.textContent = 'Синхронизация…';
+    const result = await syncPull(getConfig());
+    if (result.ok) {
+      syncStatusEl.textContent = 'Готово, история синхронизирована.';
+      renderHistory();
+    } else {
+      syncStatusEl.textContent = `Не удалось синхронизировать: ${result.error}`;
+      return;
+    }
+  }
+  settingsBackdrop.classList.remove('open');
+});
+
+(async function init() {
+  const cfg = getConfig();
+  if (cfg.syncCode) await syncPull(cfg);
+  renderHistory();
+})();
+</script>
+</body>
+</html>

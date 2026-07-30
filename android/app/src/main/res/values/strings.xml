@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Нейсерт</string>
+    <string name="title_activity_main">Нейсерт</string>
+    <string name="package_name">ru.neysert.app</string>
+    <string name="custom_url_scheme">ru.neysert.app</string>
+</resources>
