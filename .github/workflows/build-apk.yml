@@ -5,6 +5,9 @@ on:
     branches: [ main ]
   workflow_dispatch: {}
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -39,12 +42,21 @@ jobs:
         working-directory: android
         run: ./gradlew assembleDebug --no-daemon
 
-      - name: Найти собранный файл
-        run: find android/app/build/outputs/apk -name "*.apk"
+      - name: Переименовать файл
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk android/app/build/outputs/apk/debug/Neysert.apk
 
       - name: Опубликовать APK как результат сборки
         uses: actions/upload-artifact@v4
         with:
           name: neysert-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: android/app/build/outputs/apk/debug/Neysert.apk
           retention-days: 90
+
+      - name: Опубликовать APK по постоянной ссылке (Releases)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-latest
+          name: "Нейсерт для Android (последняя сборка)"
+          body: "Автоматическая сборка. Скачай Neysert.apk и установи на телефон."
+          files: android/app/build/outputs/apk/debug/Neysert.apk
+          token: ${{ secrets.GITHUB_TOKEN }}
