@@ -1,0 +1,19 @@
+{
+  "name": "neysert",
+  "version": "1.0.0",
+  "description": "Нейсерт — персональный ИИ-помощник (десктоп)",
+  "main": "main.js",
+  "author": "User",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "package-win": "electron-packager . Neysert --platform=win32 --arch=x64 --out=dist --overwrite --asar"
+  },
+  "dependencies": {
+    "axios": "^1.7.7"
+  },
+  "devDependencies": {
+    "electron": "^31.3.1",
+    "electron-packager": "^17.1.2"
+  }
+}

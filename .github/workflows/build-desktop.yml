@@ -1,0 +1,44 @@
+name: Собрать Нейсерт для Windows
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'desktop/**'
+      - '.github/workflows/build-desktop.yml'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Скачать код
+        uses: actions/checkout@v4
+
+      - name: Настроить Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Установить зависимости
+        working-directory: desktop
+        run: npm install
+
+      - name: Собрать приложение для Windows
+        working-directory: desktop
+        run: npm run package-win
+
+      - name: Упаковать в zip
+        working-directory: desktop/dist
+        run: zip -r ../../Neysert-win32-x64_4.zip Neysert-win32-x64
+
+      - name: Опубликовать по постоянной ссылке (Releases)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0
+          name: "Нейсерт для Windows (последняя сборка)"
+          files: Neysert-win32-x64_4.zip
+          token: ${{ secrets.GITHUB_TOKEN }}
