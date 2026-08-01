@@ -27,6 +27,12 @@ jobs:
         working-directory: desktop
         run: npm install
 
+      - name: Установить Wine (нужен для сборки Windows-версии)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y wine64
+          sudo ln -sf /usr/bin/wine /usr/bin/wine64 || true
+
       - name: Собрать приложение для Windows
         working-directory: desktop
         run: npm run package-win 2>&1 | tee ../build.log; exit ${PIPESTATUS[0]}
