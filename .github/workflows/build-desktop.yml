@@ -29,7 +29,16 @@ jobs:
 
       - name: Собрать приложение для Windows
         working-directory: desktop
-        run: npm run package-win
+        run: npm run package-win 2>&1 | tee ../build.log; exit ${PIPESTATUS[0]}
+
+      - name: Сохранить журнал при ошибке
+        if: failure()
+        run: |
+          git config user.email "ci@local"
+          git config user.name "CI Logger"
+          git add build.log
+          git commit -m "Журнал ошибки сборки" || true
+          git push || true
 
       - name: Упаковать в zip
         working-directory: desktop/dist
