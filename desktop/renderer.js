@@ -4,11 +4,14 @@ const composerEl = document.getElementById('composer');
 const sendBtn = document.getElementById('sendBtn');
 const core = document.getElementById('core');
 const statusText = document.getElementById('statusText');
+const chatListEl = document.getElementById('chatList');
 
 const settingsBackdrop = document.getElementById('settingsBackdrop');
 const serverUrlEl = document.getElementById('serverUrl');
 const syncCodeEl = document.getElementById('syncCode');
 const syncStatusEl = document.getElementById('syncStatus');
+
+let chatsState = { chats: [], activeChatId: null };
 
 function escapeHtml(str) {
   const div = document.createElement('div');
@@ -48,19 +51,81 @@ function setThinking(on) {
   sendBtn.disabled = on;
 }
 
-async function renderHistory() {
-  const history = await window.neysert.getHistory();
+function getActiveChat() {
+  return chatsState.chats.find((c) => c.id === chatsState.activeChatId) || chatsState.chats[0];
+}
+
+function chatPreview(chat) {
+  const last = chat.messages[chat.messages.length - 1];
+  if (!last) return 'Пусто';
+  const text = (last.content || '').replace(/\s+/g, ' ').trim();
+  return text.length > 34 ? text.slice(0, 34) + '…' : (text || '…');
+}
+
+function renderChatMessages() {
+  const chat = getActiveChat();
   chatEl.innerHTML = '';
-  if (history.length === 0) {
+  if (!chat || chat.messages.length === 0) {
     const hint = document.createElement('div');
     hint.className = 'empty-hint';
     hint.innerHTML = `<div class="core-big"></div><div>Привет, я Нейсерт.<br/>Спрашивай о чём угодно или попроси нарисовать картинку.</div>`;
     chatEl.appendChild(hint);
     return;
   }
-  for (const m of history) {
-    addMessage(m.role, m.content);
+  for (const m of chat.messages) {
+    addMessage(m.role, m.content, m.imageUrl);
   }
+}
+
+function renderChatList() {
+  const sorted = [...chatsState.chats].sort((a, b) => b.updatedAt - a.updatedAt);
+  chatListEl.innerHTML = '';
+
+  for (const chat of sorted) {
+    const row = document.createElement('div');
+    row.className = 'chat-row' + (chat.id === chatsState.activeChatId ? ' active' : '');
+
+    const main = document.createElement('button');
+    main.type = 'button';
+    main.className = 'chat-row-main';
+    main.innerHTML = `
+      <div class="chat-row-title">${escapeHtml(chat.title || 'Без названия')}${chat.synced ? '<span class="sync-badge">🔄</span>' : ''}</div>
+      <div class="chat-row-sub">${escapeHtml(chatPreview(chat))}</div>
+    `;
+    main.addEventListener('click', async () => {
+      await window.neysert.setActiveChat(chat.id);
+      chatsState.activeChatId = chat.id;
+      renderChatList();
+      renderChatMessages();
+    });
+    row.appendChild(main);
+
+    if (!chat.synced) {
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'chat-row-delete';
+      delBtn.title = 'Удалить чат';
+      delBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6h14z"/></svg>`;
+      delBtn.addEventListener('click', async (ev) => {
+        ev.stopPropagation();
+        if (chatsState.chats.length <= 1) return;
+        if (!confirm(`Удалить чат «${chat.title}»? Это действие необратимо.`)) return;
+        const result = await window.neysert.deleteChat(chat.id);
+        chatsState = result;
+        renderChatList();
+        renderChatMessages();
+      });
+      row.appendChild(delBtn);
+    }
+
+    chatListEl.appendChild(row);
+  }
+}
+
+async function refreshChats() {
+  chatsState = await window.neysert.getChats();
+  renderChatList();
+  renderChatMessages();
 }
 
 composerEl.addEventListener('submit', async (e) => {
@@ -70,11 +135,12 @@ composerEl.addEventListener('submit', async (e) => {
   inputEl.value = '';
   inputEl.style.height = 'auto';
 
+  const chat = getActiveChat();
   if (chatEl.querySelector('.empty-hint')) chatEl.innerHTML = '';
   addMessage('user', text);
   setThinking(true);
 
-  const result = await window.neysert.sendMessage(text);
+  const result = await window.neysert.sendMessage(chat.id, text);
   setThinking(false);
 
   if (!result.ok) {
@@ -82,6 +148,10 @@ composerEl.addEventListener('submit', async (e) => {
     return;
   }
   addMessage('assistant', result.text, result.imageUrl);
+
+  // обновляем список чатов в фоне — подтянется новый заголовок/превью без перерисовки самого диалога
+  chatsState = await window.neysert.getChats();
+  renderChatList();
 });
 
 inputEl.addEventListener('keydown', (e) => {
@@ -96,9 +166,11 @@ inputEl.addEventListener('input', () => {
   inputEl.style.height = Math.min(inputEl.scrollHeight, 160) + 'px';
 });
 
-document.getElementById('btnClear').addEventListener('click', async () => {
-  await window.neysert.clearHistory();
-  renderHistory();
+document.getElementById('btnNewChat').addEventListener('click', async () => {
+  const result = await window.neysert.createChat();
+  chatsState = result;
+  renderChatList();
+  renderChatMessages();
 });
 
 document.getElementById('btnSettings').addEventListener('click', async () => {
@@ -124,8 +196,8 @@ document.getElementById('btnSaveSettings').addEventListener('click', async () =>
     syncStatusEl.textContent = 'Синхронизация…';
     const result = await window.neysert.syncPull();
     if (result && result.ok) {
-      syncStatusEl.textContent = 'Готово, история синхронизирована.';
-      renderHistory();
+      syncStatusEl.textContent = 'Готово, основной чат синхронизирован.';
+      await refreshChats();
     } else {
       syncStatusEl.textContent = `Не удалось синхронизировать: ${result?.error || 'неизвестная ошибка'}`;
       return; // не закрываем окно, чтобы человек увидел ошибку
@@ -143,5 +215,5 @@ document.getElementById('btnSaveSettings').addEventListener('click', async () =>
   if (cfg.syncCode) {
     await window.neysert.syncPull();
   }
-  renderHistory();
+  await refreshChats();
 })();
